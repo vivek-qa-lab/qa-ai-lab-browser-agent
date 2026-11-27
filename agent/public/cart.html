@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QuickCart · synthetic test target</title>
+<style>body{font:16px system-ui;margin:0;padding:12px;background:#f4efec;color:#251f21}main{max-width:420px;margin:auto;background:#fff;padding:14px;border-radius:12px}small{color:#585254}article{border-bottom:1px solid #ddd;padding:8px 0}input,button{font:inherit;padding:6px;margin:2px}input[type=number]{width:60px}#msg{min-height:1.4em;color:#9b1c1c;font-weight:600}table{width:100%}td:last-child{text-align:right}</style>
+<main><small>SYNTHETIC TEST TARGET · made-up shop · no real data</small><h1>QuickCart</h1>
+<article data-item="notebook"><b>Notebook</b> ₹100 · stock 5<br><input id="qty-notebook" type="number" value="1" min="1"><button id="add-notebook">Add</button></article>
+<article data-item="pen"><b>Pen</b> ₹40 · stock 20<br><input id="qty-pen" type="number" value="1" min="1"><button id="add-pen">Add</button></article>
+<article data-item="bag"><b>Bag</b> ₹1200 · stock 2<br><input id="qty-bag" type="number" value="1" min="1"><button id="add-bag">Add</button></article>
+<h2>Cart</h2><div id="lines"></div>
+<div><input id="coupon" placeholder="Coupon code"><button id="apply-coupon">Apply</button></div><p id="msg"></p>
+<table><tr><td>Subtotal</td><td>₹<span id="subtotal">0</span></td></tr><tr><td>Discount</td><td>₹<span id="discount">0</span></td></tr><tr><td>Shipping</td><td>₹<span id="shipping">0</span></td></tr><tr><td><b>Total</b></td><td>₹<b id="total">0</b></td></tr></table></main>
+<script>
+const bugs=new Set((new URLSearchParams(location.search).get('bugs')||'').split(',').filter(Boolean));
+const P={notebook:100,pen:40,bag:1200},S={notebook:5,pen:20,bag:2};
+const cart={};let coupon=null;const $=id=>document.getElementById(id);const r2=x=>Math.round(x*100)/100;
+function calc(){let sub=0;for(const k in cart)sub+=P[k]*cart[k];
+ let disc=0,ship=0;const n=Object.keys(cart).length;
+ if(coupon==='SAVE10'&&(sub>=500||bugs.has('COUPON_NOMIN'))){const base=bugs.has('DISC_ON_TOTAL')?sub+50:sub;disc=r2(base*0.1);}
+ if(n){const fb=bugs.has('SHIP_AFTER_DISC')?sub-disc:sub;const free=bugs.has('SHIP_GT')?fb>500:fb>=500;ship=free?0:50;}
+ return{sub,disc,ship,total:r2(sub-disc+ship)};}
+function render(staleTotal){const c=calc();$('subtotal').textContent=c.sub;$('discount').textContent=c.disc;$('shipping').textContent=c.ship;
+ if(!staleTotal)$('total').textContent=c.total;
+ $('lines').innerHTML=Object.keys(cart).map(k=>'<div data-line="'+k+'">'+k+' × <span class="q">'+cart[k]+'</span> <button id="remove-'+k+'">Remove</button></div>').join('');
+ for(const k in cart)$('remove-'+k).onclick=()=>{delete cart[k];$('msg').textContent='';render(bugs.has('REMOVE'));};}
+for(const k in P)$('add-'+k).onclick=()=>{const q=Number($('qty-'+k).value);
+ if(!Number.isInteger(q)||q<1){$('msg').textContent='Enter a whole quantity of 1 or more';return;}
+ if((cart[k]||0)+q>S[k]&&!bugs.has('STOCK')){$('msg').textContent='Only '+S[k]+' '+k+' in stock';return;}
+ cart[k]=(cart[k]||0)+q;$('msg').textContent='';render();};
+$('apply-coupon').onclick=()=>{const c=$('coupon').value.trim().toUpperCase();
+ if(c!=='SAVE10'){$('msg').textContent='Invalid coupon';return;}
+ const sub=calc().sub;if(sub<500&&!bugs.has('COUPON_NOMIN')){$('msg').textContent='SAVE10 needs a minimum subtotal of ₹500';return;}
+ coupon=c;$('msg').textContent='';render();};
+render();
+</script></html>
