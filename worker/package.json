@@ -1,0 +1,4 @@
+{ "name": "qa-ai-lab-browser", "version": "1.0.0", "private": true,
+  "scripts": { "test": "node --test budget.test.js", "deploy": "wrangler deploy" },
+  "dependencies": { "@cloudflare/puppeteer": "^2.0.1" },
+  "devDependencies": { "wrangler": "^4" } }
